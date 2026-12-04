@@ -1,3 +1,5 @@
+<img src="https://paperlet.ikolvi.com/brand/paperlet-mark.png" alt="Paperlet" width="64">
+
 # Paperlet SDK
 
 PDF viewing, editing, signing and document scanning for Flutter, React Native and the web.
