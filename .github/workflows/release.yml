@@ -1,0 +1,130 @@
+# One tag publishes everything at one version. To release X.Y.Z:
+#   1. private repo: git tag vX.Y.Z && git push origin vX.Y.Z
+#   2. here:         gh api repos/Ikolvi/paperlet-sdk/git/refs -f ref=refs/tags/vX.Y.Z \
+#                      -f sha=$(gh api repos/Ikolvi/paperlet-sdk/commits/main -q .sha)
+# The tag here builds the private repo's tag of the same name: core stamped with today's date and
+# the revoked licences, all CI suites, then pub.dev, npm and a GitHub release with the core binaries.
+# Publishing waits for approval if the `release` environment has required reviewers (Settings →
+# Environments); it can't be undone (pub.dev never deletes a version).
+#
+# Setup: pub.dev → each package → Admin → Automated publishing: GitHub Actions, repository
+# Ikolvi/paperlet-sdk, tag pattern v{{version}}, environment release. npm (trusted publishing, no
+# token): npmjs.com → each package → Settings → Trusted Publisher → GitHub Actions, organization
+# Ikolvi, repository paperlet-sdk, workflow release.yml, environment release.
+# A manual run (workflow_dispatch) does everything except publish: pub and npm dry runs, no release.
+name: release
+run-name: release ${{ github.ref_name }}${{ github.event_name == 'workflow_dispatch' && ' (dry run)' || '' }}
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version: { description: "version x.y.z for the dry run", required: true }
+      ref: { description: "private-repo ref", default: main }
+
+permissions: { contents: read }
+concurrency: { group: release, cancel-in-progress: false }
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      ref: ${{ steps.v.outputs.ref }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - id: v
+        env: { IN_VERSION: "${{ inputs.version }}", IN_REF: "${{ inputs.ref }}" }
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; ref="$GITHUB_REF_NAME"; publish=true
+          else v="$IN_VERSION"; ref="$IN_REF"; publish=false; fi
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "bad version $v"; exit 1; }
+          { echo "version=$v"; echo "ref=$ref"; echo "publish=$publish"; } >> "$GITHUB_OUTPUT"
+
+  core:
+    needs: meta
+    uses: ./.github/workflows/core.yml
+    with: { ref: "${{ needs.meta.outputs.ref }}", release: true }
+    secrets: inherit
+  flutter:
+    needs: [meta, core]
+    uses: ./.github/workflows/flutter.yml
+    with: { ref: "${{ needs.meta.outputs.ref }}" }
+    secrets: inherit
+  react-native:
+    needs: [meta, core]
+    uses: ./.github/workflows/react-native.yml
+    with: { ref: "${{ needs.meta.outputs.ref }}" }
+    secrets: inherit
+  web:
+    needs: [meta, core]
+    uses: ./.github/workflows/web.yml
+    with: { ref: "${{ needs.meta.outputs.ref }}" }
+    secrets: inherit
+
+  pub:
+    needs: [meta, flutter, react-native, web]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions: { contents: read, id-token: write }   # id-token: pub.dev automated publishing (OIDC)
+    env: { VERSION: "${{ needs.meta.outputs.version }}", PUBLISH: "${{ needs.meta.outputs.publish }}" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: Ikolvi/Paperlet, ref: "${{ needs.meta.outputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.1, channel: stable, cache: true }
+      - name: Publish (dependencies first; .pubignore keeps rust/ and the test build out)
+        working-directory: src/packages
+        run: |
+          python3 ../tool/set_version.py "$VERSION"
+          for p in paperlet_core paperlet paperlet_scanner paperlet_pro paperlet_scanner_pro; do
+            echo "::group::$p"
+            if [ "$PUBLISH" = true ]; then (cd $p && flutter pub publish --force); else (cd $p && flutter pub publish --dry-run); fi
+            echo "::endgroup::"
+          done
+
+  npm:
+    needs: [meta, flutter, react-native, web]
+    runs-on: macos-latest   # the React Native package's xcframeworks need Xcode
+    environment: release
+    permissions: { contents: read, id-token: write }   # id-token: npm trusted publishing (OIDC), adds provenance
+    env:
+      VERSION: ${{ needs.meta.outputs.version }}
+      PUBLISH: ${{ needs.meta.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: Ikolvi/Paperlet, ref: "${{ needs.meta.outputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+      - uses: actions/download-artifact@v8
+        with: { name: core-web, path: src/packages/paperlet_core/prebuilt/web }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, registry-url: "https://registry.npmjs.org" }
+      - name: Publish
+        working-directory: src/packages
+        run: |
+          npm install -g npm@latest > /dev/null   # trusted publishing needs npm 11.5.1+
+          python3 ../tool/set_version.py "$VERSION"
+          flag=$([ "$PUBLISH" = true ] || echo "--dry-run")
+          (cd paperlet_web && npm ci && npm run build && npm publish $flag)
+          (cd paperlet_react_native && npm ci && npm run binaries && npm publish $flag)
+
+  github-release:
+    needs: [meta, pub, npm]
+    if: needs.meta.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: core-native, path: core }
+      - uses: actions/download-artifact@v8
+        with: { name: core-web, path: core/web }
+      - name: Release with the core binaries (never the macos-test build)
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
+        run: |
+          rm -rf core/macos-test
+          (cd core && for d in android ios ios-sim macos web; do zip -qr "../paperlet-core-$d-$TAG.zip" "$d"; done)
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Paperlet $TAG" --generate-notes paperlet-core-*.zip

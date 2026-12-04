@@ -1,0 +1,63 @@
+# Builds the Rust core from the private repo: Android, iOS and macOS on a Mac, WebAssembly on Linux,
+# then uploads only the binaries (artifacts core-native and core-web). Rust steps log error lines
+# only, so the core's source (the licence gate) never shows up in this public repo's logs.
+name: core
+on:
+  workflow_call:
+    inputs:
+      ref: { type: string, required: true }
+      release: { type: boolean, default: false, description: "stamp RELEASE_DATE and the revoked licence IDs" }
+
+permissions: { contents: read }
+
+jobs:
+  native:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
+      - name: Stamp release date and revoked licences
+        if: inputs.release
+        working-directory: src/packages/paperlet_core
+        run: curl -fsS https://paperlet.ikolvi.com/revoked.json > "$RUNNER_TEMP/revoked.json" && python3 tool/stamp_release.py "$RUNNER_TEMP/revoked.json"
+      - name: Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios aarch64-apple-darwin \
+            aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          cargo install cargo-ndk --locked
+      - name: Build, test, clippy (quiet)
+        working-directory: src/packages/paperlet_core
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          quiet() { "$@" > "$RUNNER_TEMP/log" 2>&1 || { grep -E '^(error|test .* FAILED|failures:)' "$RUNNER_TEMP/log" | head -40; exit 1; }; }
+          quiet bash tool/build.sh android ios macos
+          cd rust
+          quiet cargo test --release
+          quiet cargo clippy --all-targets -- -D warnings
+      # shortcut: includes macos-test (accepts the public test key, macOS only) because the Flutter
+      # tests need it; kept 3 days. Release assets and packages never contain it.
+      - uses: actions/upload-artifact@v7
+        with: { name: core-native, path: src/packages/paperlet_core/prebuilt, retention-days: 3, if-no-files-found: error }
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
+      - name: Stamp release date and revoked licences
+        if: inputs.release
+        working-directory: src/packages/paperlet_core
+        run: curl -fsS https://paperlet.ikolvi.com/revoked.json > "$RUNNER_TEMP/revoked.json" && python3 tool/stamp_release.py "$RUNNER_TEMP/revoked.json"
+      - name: Toolchains (emsdk 6.0.0 = what pdfium-lib's wasm build uses; nightly for build-std)
+        run: |
+          git clone -q --depth 1 https://github.com/emscripten-core/emsdk ~/emsdk
+          ~/emsdk/emsdk install 6.0.0 > /dev/null && ~/emsdk/emsdk activate 6.0.0 > /dev/null
+          rustup toolchain install nightly --profile minimal --component rust-src
+      - name: Build (quiet)
+        working-directory: src/packages/paperlet_core
+        run: bash tool/build.sh web > "$RUNNER_TEMP/log" 2>&1 || { grep -E '^error' "$RUNNER_TEMP/log" | head -40; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with: { name: core-web, path: src/packages/paperlet_core/prebuilt/web, retention-days: 3, if-no-files-found: error }

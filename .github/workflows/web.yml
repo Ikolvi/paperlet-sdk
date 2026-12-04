@@ -1,0 +1,22 @@
+# @paperlet/web: build and run the demo (9 features) in Node against the wasm core. Needs core-web.
+name: web
+on:
+  workflow_call:
+    inputs:
+      ref: { type: string, required: true }
+
+permissions: { contents: read }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        with: { name: core-web, path: src/packages/paperlet_core/prebuilt/web }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - working-directory: src/packages/paperlet_web
+        run: npm ci && npm test

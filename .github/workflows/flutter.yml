@@ -1,0 +1,34 @@
+# Flutter packages (paperlet, paperlet_scanner, paperlet_core, paperlet_pro, paperlet_scanner_pro):
+# tests, analyzer, example app builds (Android release with R8, iOS simulator). Needs core-native.
+name: flutter
+on:
+  workflow_call:
+    inputs:
+      ref: { type: string, required: true }
+
+permissions: { contents: read }
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.1, channel: stable, cache: true }
+      - name: Tests
+        working-directory: src/packages
+        run: |
+          for p in paperlet_core paperlet paperlet_pro paperlet_scanner paperlet_scanner_pro; do
+            echo "::group::$p"; (cd $p && flutter pub get && flutter analyze && flutter test); echo "::endgroup::"
+          done
+      - name: Example builds
+        working-directory: src/packages/paperlet/example
+        run: |
+          flutter analyze
+          flutter build apk --config-only --release
+          (cd android && ./gradlew -q assembleRelease -x lintVitalAnalyzeRelease)  # lintVital crashes on a plugin source
+          flutter build ios --simulator --debug

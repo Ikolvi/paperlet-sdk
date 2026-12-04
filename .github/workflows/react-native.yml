@@ -1,0 +1,36 @@
+# @paperlet/react-native: typecheck, then the example app built for Android (release, R8) and the
+# iOS simulator (release). Needs core-native.
+name: react-native
+on:
+  workflow_call:
+    inputs:
+      ref: { type: string, required: true }
+
+permissions: { contents: read }
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.4" }
+      - name: Package
+        working-directory: src/packages/paperlet_react_native
+        run: npm ci && npm run typecheck && npm run binaries
+      - name: Example (Android release)
+        working-directory: src/packages/paperlet_react_native/example
+        run: npm ci && (cd android && ./gradlew -q assembleRelease)
+      - name: Example (iOS simulator release)
+        working-directory: src/packages/paperlet_react_native/example
+        run: |
+          bundle install --quiet
+          (cd ios && bundle exec pod install)
+          xcodebuild -quiet -workspace ios/PaperletExample.xcworkspace -scheme PaperletExample -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

@@ -1,0 +1,39 @@
+# CI for every platform. This repo is public so build minutes are free (macOS included); the source
+# is in the PRIVATE repo Ikolvi/Paperlet, checked out with a read-only deploy key (secret
+# SOURCE_DEPLOY_KEY). Only binaries are uploaded, never source.
+# Run: gh workflow run ci -R Ikolvi/paperlet-sdk [-f ref=<branch|sha>] [-f platforms=flutter,web]
+name: ci
+run-name: ci ${{ inputs.ref || 'main' }} ${{ inputs.platforms || '' }}
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: "private-repo ref to test", default: main }
+      platforms: { description: "comma-separated: flutter, react-native, web", default: "flutter,react-native,web" }
+  schedule: [{ cron: "0 3 * * *" }]
+
+permissions: { contents: read }
+concurrency: { group: "ci-${{ inputs.ref || 'main' }}", cancel-in-progress: true }
+
+jobs:
+  core:
+    uses: ./.github/workflows/core.yml
+    with: { ref: "${{ inputs.ref || 'main' }}" }
+    secrets: inherit
+  flutter:
+    needs: core
+    if: contains(inputs.platforms || 'flutter', 'flutter')
+    uses: ./.github/workflows/flutter.yml
+    with: { ref: "${{ inputs.ref || 'main' }}" }
+    secrets: inherit
+  react-native:
+    needs: core
+    if: contains(inputs.platforms || 'react-native', 'react-native')
+    uses: ./.github/workflows/react-native.yml
+    with: { ref: "${{ inputs.ref || 'main' }}" }
+    secrets: inherit
+  web:
+    needs: core
+    if: contains(inputs.platforms || 'web', 'web')
+    uses: ./.github/workflows/web.yml
+    with: { ref: "${{ inputs.ref || 'main' }}" }
+    secrets: inherit
