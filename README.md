@@ -2,6 +2,8 @@
 
 # Paperlet SDK
 
+[![Copy AI setup prompt](https://paperlet.ikolvi.com/brand/copy-ai-prompt.svg)](https://paperlet.ikolvi.com/docs) &nbsp; [Docs](https://paperlet.ikolvi.com/docs)
+
 PDF viewing, editing, signing and document scanning for Flutter, React Native and the web.
 By [Ikolvi](https://paperlet.ikolvi.com).
 
