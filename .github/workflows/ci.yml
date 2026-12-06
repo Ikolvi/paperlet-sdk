@@ -1,14 +1,15 @@
 # CI for every platform. This repo is public so build minutes are free (macOS included); the source
 # is in the PRIVATE repo Ikolvi/Paperlet, checked out with a read-only deploy key (secret
 # SOURCE_DEPLOY_KEY). Only binaries are uploaded, never source.
-# Run: gh workflow run ci -R Ikolvi/paperlet-sdk [-f ref=<branch|sha>] [-f platforms=flutter,web]
+# Run: gh workflow run ci -R Ikolvi/paperlet-sdk [-f version=0.2.0] [-f ref=<branch|sha>] [-f platforms=flutter,web]
 name: ci
-run-name: ci ${{ inputs.ref || 'main' }} ${{ inputs.platforms || '' }}
+run-name: ci ${{ inputs.version && format('v{0} · ', inputs.version) || '' }}${{ inputs.ref || 'main' }}${{ github.event_name == 'schedule' && ' (nightly)' || '' }}${{ inputs.platforms && inputs.platforms != 'flutter,react-native,web' && format(' · {0}', inputs.platforms) || '' }}
 on:
   workflow_dispatch:
     inputs:
       ref: { description: "private-repo ref to test", default: main }
       platforms: { description: "comma-separated: flutter, react-native, web", default: "flutter,react-native,web" }
+      version: { description: "release being checked, shown in the run name (e.g. 0.2.0)", default: "" }
   schedule: [{ cron: "0 3 * * *" }]
 
 permissions: { contents: read }
