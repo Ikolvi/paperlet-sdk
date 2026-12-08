@@ -14,6 +14,14 @@ By [Ikolvi](https://paperlet.ikolvi.com).
 | [`@paperlet/react-native`](https://www.npmjs.com/package/@paperlet/react-native) | React Native (commercial) |
 | [`@paperlet/web`](https://www.npmjs.com/package/@paperlet/web) | Web (commercial) |
 
+## Videos
+
+<a href="https://youtube.com/shorts/DgpstV_Aiqs"><img src="https://i.ytimg.com/vi/DgpstV_Aiqs/hqdefault.jpg" alt="Paperlet Pro tour: annotate, redact, fill, sign and scan" width="240"></a> <a href="https://youtube.com/shorts/pqePymYpcs4"><img src="https://i.ytimg.com/vi/pqePymYpcs4/hqdefault.jpg" alt="Pro scanner: auto-capture, ID cards, cleanup and passports" width="240"></a> <a href="https://youtube.com/shorts/xBv-9LQAOvw"><img src="https://i.ytimg.com/vi/xBv-9LQAOvw/hqdefault.jpg" alt="One SDK for PDFs and document scanning" width="240"></a>
+
+- [Paperlet Pro tour: annotate, redact, fill, sign and scan](https://youtube.com/shorts/DgpstV_Aiqs)
+- [Pro scanner: auto-capture, ID cards, cleanup and passports](https://youtube.com/shorts/pqePymYpcs4)
+- [One SDK for PDFs and document scanning](https://youtube.com/shorts/xBv-9LQAOvw)
+
 ## Set up with an AI assistant
 
 Paste one of these into Claude Code, Cursor, Copilot or any coding assistant (the copy button is at the block's top right):
@@ -80,4 +88,4 @@ Add Paperlet to this web app: PDF viewer, redaction, stamps, password protection
 </details>
 
 This repository runs the SDK's CI and hosts its releases. Report bugs and ask questions in
-[Issues](https://github.com/Ikolvi/paperlet-sdk/issues).
+[Issues](https://github.com/Ikolvi/paperlet-sdk/issues/new/choose): the bug form asks for framework, platform, SDK version, steps and logs.

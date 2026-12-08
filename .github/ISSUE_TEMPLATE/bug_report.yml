@@ -1,0 +1,104 @@
+name: Bug report
+description: Something in a Paperlet package does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Never paste a licence key, a private key or a real ID document here: this repository is public.
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Framework
+      options:
+        - Flutter
+        - React Native
+        - Web
+    validations:
+      required: true
+  - type: dropdown
+    id: packages
+    attributes:
+      label: Packages
+      multiple: true
+      options:
+        - paperlet
+        - paperlet_scanner
+        - paperlet_pro
+        - paperlet_scanner_pro
+        - paperlet_core
+        - "@paperlet/react-native"
+        - "@paperlet/web"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SDK version
+      description: From pubspec.lock or package-lock.json.
+      placeholder: "0.2.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: Platforms where it happens
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - macOS
+        - Web browser
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Device, OS and toolchain
+      description: Device model and OS version; Flutter/React Native version or browser name and version.
+      placeholder: "Pixel 8, Android 15, Flutter 3.38.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: licence
+    attributes:
+      label: Licence
+      options:
+        - No key (free package or trial)
+        - Evaluation key
+        - Paid key
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: What you expected and what you saw instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest code or steps that show the problem. Attach a sample PDF if it is safe to share.
+      placeholder: |
+        1. Open sample.pdf with ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Console output, stack trace or crash log (flutter run, adb logcat, Xcode console, browser console). Remove anything private."
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: This report contains no licence key, password or personal data.
+          required: true

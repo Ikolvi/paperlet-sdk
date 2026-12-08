@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://paperlet.ikolvi.com/docs
+    about: Guides and API reference for every package.
+  - name: Licence, billing or account
+    url: https://paperlet.ikolvi.com/account
+    about: Private questions about keys and payments go to support@ikolvi.com, not a public issue.
