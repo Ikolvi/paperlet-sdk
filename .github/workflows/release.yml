@@ -128,3 +128,14 @@ jobs:
           rm -rf core/macos-test
           (cd core && for d in android ios ios-sim macos web; do zip -qr "../paperlet-core-$d-$TAG.zip" "$d"; done)
           gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Paperlet $TAG" --generate-notes paperlet-core-*.zip
+      - name: Announce in Discord #releases (skipped without the DISCORD_RELEASE_WEBHOOK secret)
+        env: { HOOK: "${{ secrets.DISCORD_RELEASE_WEBHOOK }}", TAG: "${{ github.ref_name }}" }
+        run: |
+          [ -n "$HOOK" ] || exit 0
+          v="${TAG#v}"
+          msg="**Paperlet $v is out** on pub.dev and npm.
+          Changelog: https://pub.dev/packages/paperlet/changelog
+          Flutter: \`flutter pub upgrade paperlet\` · React Native and web: \`npm install @paperlet/react-native@$v\` / \`@paperlet/web@$v\`
+          Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          jq -n --arg c "$msg" '{username: "Paperlet", content: $c, allowed_mentions: {parse: []}}' \
+            | curl -fsS -H 'Content-Type: application/json' -d @- "$HOOK" || echo "Discord announcement failed (release is done)"
