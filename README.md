@@ -87,5 +87,5 @@ Add Paperlet to this web app: PDF viewer, redaction, stamps, password protection
 
 </details>
 
-This repository runs the SDK's CI and hosts its releases. Report bugs and ask questions in
+This repository runs the SDK's CI and hosts its releases. Chat with other developers on [Discord](https://discord.gg/CgRKHQNWYc). Report bugs and ask questions in
 [Issues](https://github.com/Ikolvi/paperlet-sdk/issues/new/choose): the bug form asks for framework, platform, SDK version, steps and logs.
