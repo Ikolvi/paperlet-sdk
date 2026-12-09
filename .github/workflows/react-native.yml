@@ -9,9 +9,12 @@ on:
 permissions: { contents: read }
 
 jobs:
+  # Android and iOS side by side (they were one ~25 min job); each prepares the binaries itself.
   build:
+    strategy: { fail-fast: false, matrix: { platform: [android, ios] } }
+    name: build (${{ matrix.platform }})
     runs-on: macos-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
@@ -19,17 +22,24 @@ jobs:
         with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
-      - uses: ruby/setup-ruby@v1
-        with: { ruby-version: "3.4" }
       - name: Package
         working-directory: src/packages/paperlet_react_native
         run: npm ci && npm run typecheck && npm run binaries
+      - if: matrix.platform == 'android'
+        uses: gradle/actions/setup-gradle@v4
       - name: Example (Android release)
+        if: matrix.platform == 'android'
         working-directory: src/packages/paperlet_react_native/example
-        run: npm ci && (cd android && ./gradlew -q assembleRelease)
+        # arm64 only: CI checks that it builds (R8, C++), not all four ABIs (each recompiles React Native's C++).
+        run: npm ci && (cd android && ./gradlew -q assembleRelease -PreactNativeArchitectures=arm64-v8a)
+      - if: matrix.platform == 'ios'
+        uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.4" }
       - name: Example (iOS simulator release)
+        if: matrix.platform == 'ios'
         working-directory: src/packages/paperlet_react_native/example
         run: |
+          npm ci
           bundle install --quiet
           (cd ios && bundle exec pod install)
           xcodebuild -quiet -workspace ios/PaperletExample.xcworkspace -scheme PaperletExample -configuration Release \

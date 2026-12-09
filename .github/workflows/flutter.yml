@@ -9,9 +9,10 @@ on:
 permissions: { contents: read }
 
 jobs:
+  # Tests and example builds run side by side (they were one ~20 min job).
   test:
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
@@ -25,10 +26,23 @@ jobs:
           for p in paperlet_core paperlet paperlet_pro paperlet_scanner paperlet_scanner_pro; do
             echo "::group::$p"; (cd $p && flutter pub get && flutter analyze && flutter test); echo "::endgroup::"
           done
+
+  example:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.1, channel: stable, cache: true }
+      - uses: gradle/actions/setup-gradle@v4
       - name: Example builds
         working-directory: src/packages/paperlet/example
+        # arm64 only: CI checks that it builds (R8, plugins), not every ABI; releases ship packages, not this app.
         run: |
           flutter analyze
           flutter build apk --config-only --release
-          (cd android && ./gradlew -q assembleRelease -x lintVitalAnalyzeRelease)  # lintVital crashes on a plugin source
+          (cd android && ./gradlew -q assembleRelease -Ptarget-platform=android-arm64 -x lintVitalAnalyzeRelease)  # lintVital crashes on a plugin source
           flutter build ios --simulator --debug

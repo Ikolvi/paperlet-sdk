@@ -73,6 +73,8 @@ jobs:
         with: { repository: Ikolvi/Paperlet, ref: "${{ needs.meta.outputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
       - uses: actions/download-artifact@v8
         with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+      - uses: actions/download-artifact@v8
+        with: { name: core-windows, path: src/packages/paperlet_core/prebuilt/windows }
       - uses: dart-lang/setup-dart@v1
       - uses: subosito/flutter-action@v2
         with: { flutter-version: 3.50.1, channel: stable, cache: true }
@@ -122,11 +124,13 @@ jobs:
         with: { name: core-native, path: core }
       - uses: actions/download-artifact@v8
         with: { name: core-web, path: core/web }
+      - uses: actions/download-artifact@v8
+        with: { name: core-windows, path: core/windows }
       - name: Release with the core binaries (never the macos-test build)
         env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
         run: |
           rm -rf core/macos-test
-          (cd core && for d in android ios ios-sim macos web; do zip -qr "../paperlet-core-$d-$TAG.zip" "$d"; done)
+          (cd core && for d in android ios ios-sim macos windows web; do zip -qr "../paperlet-core-$d-$TAG.zip" "$d"; done)
           gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Paperlet $TAG" --generate-notes paperlet-core-*.zip
       - name: Announce in Discord #releases (skipped without the DISCORD_RELEASE_WEBHOOK secret)
         env: { HOOK: "${{ secrets.DISCORD_RELEASE_WEBHOOK }}", TAG: "${{ github.ref_name }}" }
