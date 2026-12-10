@@ -72,7 +72,9 @@ jobs:
       - uses: actions/checkout@v7
         with: { repository: Ikolvi/Paperlet, ref: "${{ needs.meta.outputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
       - uses: actions/download-artifact@v8
-        with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+        with: { name: core-android, path: src/packages/paperlet_core/prebuilt }
+      - uses: actions/download-artifact@v8
+        with: { name: core-apple, path: src/packages/paperlet_core/prebuilt }
       - uses: actions/download-artifact@v8
         with: { name: core-windows, path: src/packages/paperlet_core/prebuilt/windows }
       - uses: dart-lang/setup-dart@v1
@@ -100,7 +102,9 @@ jobs:
       - uses: actions/checkout@v7
         with: { repository: Ikolvi/Paperlet, ref: "${{ needs.meta.outputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
       - uses: actions/download-artifact@v8
-        with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+        with: { name: core-android, path: src/packages/paperlet_core/prebuilt }
+      - uses: actions/download-artifact@v8
+        with: { name: core-apple, path: src/packages/paperlet_core/prebuilt }
       - uses: actions/download-artifact@v8
         with: { name: core-web, path: src/packages/paperlet_core/prebuilt/web }
       - uses: actions/setup-node@v7
@@ -121,7 +125,9 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v8
-        with: { name: core-native, path: core }
+        with: { name: core-android, path: core }
+      - uses: actions/download-artifact@v8
+        with: { name: core-apple, path: core }
       - uses: actions/download-artifact@v8
         with: { name: core-web, path: core/web }
       - uses: actions/download-artifact@v8

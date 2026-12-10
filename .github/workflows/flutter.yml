@@ -1,5 +1,6 @@
 # Flutter packages (paperlet, paperlet_scanner, paperlet_core, paperlet_pro, paperlet_scanner_pro):
-# tests, analyzer, example app builds (Android release with R8, iOS simulator). Needs core-native.
+# tests, analyzer, example app builds (Android release with R8 on Linux, iOS simulator on a Mac).
+# Needs core-android and core-apple. Mac only where Xcode or the macOS test core is needed.
 name: flutter
 on:
   workflow_call:
@@ -17,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
       - uses: actions/download-artifact@v8
-        with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+        with: { name: core-apple, path: src/packages/paperlet_core/prebuilt }
       - uses: subosito/flutter-action@v2
         with: { flutter-version: 3.50.1, channel: stable, cache: true }
       - name: Tests
@@ -28,21 +29,28 @@ jobs:
           done
 
   example:
-    runs-on: macos-latest
+    strategy: { fail-fast: false, matrix: { platform: [android, ios] } }
+    name: example (${{ matrix.platform }})
+    runs-on: ${{ matrix.platform == 'ios' && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
       - uses: actions/download-artifact@v8
-        with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+        with: { name: "core-${{ matrix.platform == 'ios' && 'apple' || 'android' }}", path: src/packages/paperlet_core/prebuilt }
       - uses: subosito/flutter-action@v2
         with: { flutter-version: 3.50.1, channel: stable, cache: true }
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Example builds
+      - if: matrix.platform == 'android'
+        uses: gradle/actions/setup-gradle@v4
+      - name: Example (Android release)
+        if: matrix.platform == 'android'
         working-directory: src/packages/paperlet/example
         # arm64 only: CI checks that it builds (R8, plugins), not every ABI; releases ship packages, not this app.
         run: |
           flutter analyze
           flutter build apk --config-only --release
           (cd android && ./gradlew -q assembleRelease -Ptarget-platform=android-arm64 -x lintVitalAnalyzeRelease)  # lintVital crashes on a plugin source
-          flutter build ios --simulator --debug
+      - name: Example (iOS simulator)
+        if: matrix.platform == 'ios'
+        working-directory: src/packages/paperlet/example
+        run: flutter build ios --simulator --debug

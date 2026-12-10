@@ -1,5 +1,5 @@
 # @paperlet/react-native: typecheck, then the example app built for Android (release, R8) and the
-# iOS simulator (release). Needs core-native.
+# iOS simulator (release). Needs core-android / core-apple. Android on Linux, iOS on a Mac.
 name: react-native
 on:
   workflow_call:
@@ -13,18 +13,18 @@ jobs:
   build:
     strategy: { fail-fast: false, matrix: { platform: [android, ios] } }
     name: build (${{ matrix.platform }})
-    runs-on: macos-latest
+    runs-on: ${{ matrix.platform == 'ios' && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
       - uses: actions/download-artifact@v8
-        with: { name: core-native, path: src/packages/paperlet_core/prebuilt }
+        with: { name: "core-${{ matrix.platform == 'ios' && 'apple' || 'android' }}", path: src/packages/paperlet_core/prebuilt }
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - name: Package
         working-directory: src/packages/paperlet_react_native
-        run: npm ci && npm run typecheck && npm run binaries
+        run: npm ci && npm run typecheck && npm run binaries   # iOS part skipped off a Mac
       - if: matrix.platform == 'android'
         uses: gradle/actions/setup-gradle@v4
       - name: Example (Android release)
