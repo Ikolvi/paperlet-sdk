@@ -18,8 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { repository: Ikolvi/Paperlet, ref: "${{ inputs.ref }}", ssh-key: "${{ secrets.SOURCE_DEPLOY_KEY }}", path: src, persist-credentials: false }
+      # binaries.sh always prepares Android; on a Mac it adds the iOS xcframeworks.
       - uses: actions/download-artifact@v8
-        with: { name: "core-${{ matrix.platform == 'ios' && 'apple' || 'android' }}", path: src/packages/paperlet_core/prebuilt }
+        with: { name: core-android, path: src/packages/paperlet_core/prebuilt }
+      - if: matrix.platform == 'ios'
+        uses: actions/download-artifact@v8
+        with: { name: core-apple, path: src/packages/paperlet_core/prebuilt }
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - name: Package
