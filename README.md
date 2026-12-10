@@ -14,6 +14,19 @@ By [Ikolvi](https://paperlet.ikolvi.com).
 | [`@paperlet/react-native`](https://www.npmjs.com/package/@paperlet/react-native) | React Native (commercial) |
 | [`@paperlet/web`](https://www.npmjs.com/package/@paperlet/web) | Web (commercial) |
 
+## New in 0.4: content editor and AI connector
+
+Change what is printed on the page itself, not annotations on top of it (Business plan; Flutter Pro, React Native and web):
+
+- Retype a line in place; the PDF's own font is kept when it can write the new text.
+- Move, resize and rotate text, images and shapes with smart guides (page edges, margins, other blocks, equal spacing).
+- Arrange: align, row, column, grid, distribute, same size.
+- Insert text, images, rectangles, ellipses, lines, signatures and marks; duplicate, group, lock, delete.
+- Undo and redo, one step per action; `save` writes the edits into the PDF.
+- AI connector: your own model (OpenAI, Anthropic or Gemini) gets Paperlet's tools and a description of the page; Paperlet checks each tool call and applies it as one undoable edit.
+
+Guides: [Flutter](https://paperlet.ikolvi.com/docs/flutter) · [React Native](https://paperlet.ikolvi.com/docs/react-native) · [Web](https://paperlet.ikolvi.com/docs/web). Full notes: [changelog](https://pub.dev/packages/paperlet_pro/changelog).
+
 ## Videos
 
 <a href="https://youtube.com/shorts/DgpstV_Aiqs"><img src="https://i.ytimg.com/vi/DgpstV_Aiqs/hqdefault.jpg" alt="Paperlet Pro tour: annotate, redact, fill, sign and scan" width="240"></a> <a href="https://youtube.com/shorts/pqePymYpcs4"><img src="https://i.ytimg.com/vi/pqePymYpcs4/hqdefault.jpg" alt="Pro scanner: auto-capture, ID cards, cleanup and passports" width="240"></a> <a href="https://youtube.com/shorts/xBv-9LQAOvw"><img src="https://i.ytimg.com/vi/xBv-9LQAOvw/hqdefault.jpg" alt="One SDK for PDFs and document scanning" width="240"></a>
