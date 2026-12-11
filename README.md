@@ -29,8 +29,9 @@ Guides: [Flutter](https://paperlet.ikolvi.com/docs/flutter) · [React Native](ht
 
 ## Videos
 
-<a href="https://youtube.com/shorts/DgpstV_Aiqs"><img src="https://i.ytimg.com/vi/DgpstV_Aiqs/hqdefault.jpg" alt="Paperlet Pro tour: annotate, redact, fill, sign and scan" width="240"></a> <a href="https://youtube.com/shorts/pqePymYpcs4"><img src="https://i.ytimg.com/vi/pqePymYpcs4/hqdefault.jpg" alt="Pro scanner: auto-capture, ID cards, cleanup and passports" width="240"></a> <a href="https://youtube.com/shorts/xBv-9LQAOvw"><img src="https://i.ytimg.com/vi/xBv-9LQAOvw/hqdefault.jpg" alt="One SDK for PDFs and document scanning" width="240"></a>
+<a href="https://youtube.com/shorts/NdJvNLBqSwE"><img src="https://i.ytimg.com/vi/NdJvNLBqSwE/hqdefault.jpg" alt="Paperlet 0.4: edit the PDF itself, with an AI connector" width="240"></a> <a href="https://youtube.com/shorts/DgpstV_Aiqs"><img src="https://i.ytimg.com/vi/DgpstV_Aiqs/hqdefault.jpg" alt="Paperlet Pro tour: annotate, redact, fill, sign and scan" width="240"></a> <a href="https://youtube.com/shorts/pqePymYpcs4"><img src="https://i.ytimg.com/vi/pqePymYpcs4/hqdefault.jpg" alt="Pro scanner: auto-capture, ID cards, cleanup and passports" width="240"></a> <a href="https://youtube.com/shorts/xBv-9LQAOvw"><img src="https://i.ytimg.com/vi/xBv-9LQAOvw/hqdefault.jpg" alt="One SDK for PDFs and document scanning" width="240"></a>
 
+- [Paperlet 0.4: edit the PDF itself, with an AI connector](https://youtube.com/shorts/NdJvNLBqSwE)
 - [Paperlet Pro tour: annotate, redact, fill, sign and scan](https://youtube.com/shorts/DgpstV_Aiqs)
 - [Pro scanner: auto-capture, ID cards, cleanup and passports](https://youtube.com/shorts/pqePymYpcs4)
 - [One SDK for PDFs and document scanning](https://youtube.com/shorts/xBv-9LQAOvw)
